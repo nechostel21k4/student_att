@@ -95,6 +95,7 @@ const RegisterFace = () => {
             const formData = new FormData();
             formData.append('image', blob, 'face.jpg');
             formData.append('rollNo', getStudentId()); // Use clear ID
+            formData.append('faceDescriptor', JSON.stringify(Array.from(detection.descriptor)));
 
             // 3. Send to Backend
             const token = getToken(); // Use clear Token
