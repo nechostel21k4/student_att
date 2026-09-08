@@ -395,6 +395,7 @@ const Dashboard = () => {
 
             <div style={{ maxWidth: '850px', margin: '0 auto' }}>
                 
+                <div className="desktop-grid-2" style={{ marginBottom: '24px' }}>
                 {/* COMPACT MEAL HUB CARD */}
                 <div 
                     onClick={() => navigate('/food')}
@@ -504,6 +505,7 @@ const Dashboard = () => {
                             </div>
                         </div>
                     </div>
+                </div>
                 </div>
 
                 {/* Quick Actions Grid (Food Hub Removed) */}

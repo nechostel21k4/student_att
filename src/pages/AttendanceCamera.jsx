@@ -345,12 +345,19 @@ const AttendanceCamera = () => {
                 return;
             }
 
+            if (!location || !location.latitude || !location.longitude) {
+                setStatus('Failed: Location not found. Please enable GPS.');
+                setStatusType('error');
+                setLoading(false);
+                return;
+            }
+
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.8));
             const formData = new FormData();
             formData.append('image', blob, 'attendance.jpg');
             formData.append('studentId', getStudentId());
-            formData.append('latitude', location?.latitude);
-            formData.append('longitude', location?.longitude);
+            formData.append('latitude', location.latitude);
+            formData.append('longitude', location.longitude);
             formData.append('faceDescriptor', JSON.stringify(Array.from(detection.descriptor)));
 
             const res = await axios.post(`${API_BASE_URL}/attendance/mark`, formData, { 

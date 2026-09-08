@@ -285,3 +285,22 @@ h3 {
     background-position: -200% 0;
   }
 }
+
+@media (min-width: 768px) {
+  .desktop-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .desktop-grid-2 > div {
+    margin-bottom: 0 !important;
+    height: 100%;
+  }
+  .desktop-grid-2 .meal-hub-card,
+  .desktop-grid-2 .checkin-card {
+    height: 100% !important;
+    min-height: 180px !important;
+    aspect-ratio: auto !important;
+  }
+}
