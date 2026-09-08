@@ -150,8 +150,10 @@ const Dashboard = () => {
         return localStorage.getItem('studentProfilePicCache') || null;
     });
 
+    const [hostelData, setHostelData] = useState(null);
+
     useEffect(() => {
-        const validateTimeAndFetchGeo = async () => {
+        const fetchHostelAndAttendance = async () => {
             try {
                 const token = getToken();
                 const sid = getStudentId();
@@ -171,33 +173,10 @@ const Dashboard = () => {
                         data: [myHostel],
                         timestamp: Date.now()
                     }));
+                    setHostelData(myHostel);
                 }
 
                 if (myHostel) {
-                    const start = myHostel.attendanceStartTime || "00:00";
-                    const end = myHostel.attendanceEndTime || "23:59";
-                    const nowIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-
-                    const updateDateWithTime = (timeStr) => {
-                        if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return new Date();
-                        const [h, m] = timeStr.split(':');
-                        const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
-                        d.setHours(parseInt(h) || 0, parseInt(m) || 0, 0, 0);
-                        return d;
-                    };
-
-                    const startTime = updateDateWithTime(start);
-                    const endTime = updateDateWithTime(end);
-
-                    if (nowIST >= startTime && nowIST <= endTime) {
-                        setIsTimeValid(true);
-                        setTimeMsg("");
-                    } else {
-                        setIsTimeValid(false);
-                        const formatT = (date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-                        setTimeMsg(`Attendance Time: ${formatT(startTime)} - ${formatT(endTime)}`);
-                    }
-
                     if (myHostel.geoCoordinates && myHostel.geoCoordinates.latitude) {
                         setTargetGeo(myHostel.geoCoordinates);
                     } else {
@@ -235,14 +214,48 @@ const Dashboard = () => {
 
         if (profile) {
             // DEFER heavy logic to allow LCP paint first
-            const timeout = setTimeout(validateTimeAndFetchGeo, 500);
-            const interval = setInterval(validateTimeAndFetchGeo, 30000);
+            const timeout = setTimeout(fetchHostelAndAttendance, 500);
             return () => {
                 clearTimeout(timeout);
-                clearInterval(interval);
             };
         }
     }, [profile]);
+
+    useEffect(() => {
+        const validateTimeLocally = () => {
+            if (!hostelData) return;
+            
+            const start = hostelData.attendanceStartTime || "00:00";
+            const end = hostelData.attendanceEndTime || "23:59";
+            const nowIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+
+            const updateDateWithTime = (timeStr) => {
+                if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return new Date();
+                const [h, m] = timeStr.split(':');
+                const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+                d.setHours(parseInt(h) || 0, parseInt(m) || 0, 0, 0);
+                return d;
+            };
+
+            const startTime = updateDateWithTime(start);
+            const endTime = updateDateWithTime(end);
+
+            if (nowIST >= startTime && nowIST <= endTime) {
+                setIsTimeValid(true);
+                setTimeMsg("");
+            } else {
+                setIsTimeValid(false);
+                const formatT = (date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                setTimeMsg(`Attendance Time: ${formatT(startTime)} - ${formatT(endTime)}`);
+            }
+        };
+
+        if (hostelData) {
+            validateTimeLocally();
+            const interval = setInterval(validateTimeLocally, 30000);
+            return () => clearInterval(interval);
+        }
+    }, [hostelData]);
 
     useEffect(() => {
         const fetchProfileImage = async () => {
@@ -591,8 +604,9 @@ const Dashboard = () => {
                     .action-card span { font-size: 8.5px !important; }
                 }
                 @media (min-width: 768px) {
-                    .meal-hub-card { height: 180px !important; aspect-ratio: auto !important; }
-                    .checkin-card { height: 240px !important; aspect-ratio: auto !important; }
+                    .desktop-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+                    .meal-hub-card { height: 100% !important; min-height: 240px !important; margin-bottom: 0 !important; aspect-ratio: auto !important; }
+                    .checkin-card { height: 100% !important; min-height: 240px !important; margin-bottom: 0 !important; aspect-ratio: auto !important; }
                 }
             `}</style>
         </div>
