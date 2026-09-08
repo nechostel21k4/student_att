@@ -17,8 +17,6 @@ const AttendanceCamera = () => {
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState('');
     const [statusType, setStatusType] = useState('info'); // 'info', 'success', 'error', 'warning'
-    const [livenessState, setLivenessState] = useState('INITIAL'); // 'INITIAL', 'TURN_LEFT', 'TURN_RIGHT', 'VERIFIED'
-    const [lastEAR, setLastEAR] = useState(1);
     const [location, setLocation] = useState(null);
     const [modelsLoaded, setModelsLoaded] = useState(false);
     const [detectedName, setDetectedName] = useState('');
@@ -37,25 +35,7 @@ const AttendanceCamera = () => {
         return `${h}:${minutes} ${ampm}`;
     };
 
-    // Liveness Detection Helper: Eye Aspect Ratio (EAR)
-    const calculateEAR = (eye) => {
-        const p1 = eye[0], p2 = eye[1], p3 = eye[2], p4 = eye[3], p5 = eye[4], p6 = eye[5];
-        const dist = (a, b) => Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2));
-        const v1 = dist(p2, p6);
-        const v2 = dist(p3, p5);
-        const h = dist(p1, p4);
-        return (v1 + v2) / (2.0 * h);
-    };
 
-    // Liveness Detection Helper: Yaw (Turn) estimation
-    const getYawRatio = (landmarks) => {
-        const nose = landmarks.getNose()[0];
-        const leftEye = landmarks.getLeftEye()[0];
-        const rightEye = landmarks.getRightEye()[3]; // Outer corner
-        const leftDist = Math.abs(nose.x - leftEye.x);
-        const rightDist = Math.abs(nose.x - rightEye.x);
-        return leftDist / rightDist;
-    };
 
     useEffect(() => {
         const loadModels = async () => {
@@ -204,124 +184,11 @@ const AttendanceCamera = () => {
         checkRestrictions();
     }, [navigate, profile]);
 
-    useEffect(() => {
-        let interval;
-        const hiddenCanvas = document.createElement('canvas');
-        const hiddenCtx = hiddenCanvas.getContext('2d');
 
-        if (modelsLoaded && !detectedName) {
-            interval = setInterval(async () => {
-                if (!webcamRef.current?.video || !canvasRef.current || webcamRef.current.video.readyState !== 4) return;
-                try {
-                    const video = webcamRef.current.video;
-                    const { videoWidth, videoHeight } = video;
-                    
-                    if (videoWidth === 0 || videoHeight === 0) return;
-
-                    // Set hidden canvas size to match video
-                    if (hiddenCanvas.width !== videoWidth) {
-                        hiddenCanvas.width = videoWidth;
-                        hiddenCanvas.height = videoHeight;
-                        faceapi.matchDimensions(canvasRef.current, { width: videoWidth, height: videoHeight });
-                    }
-
-                    // Draw current frame to hidden canvas
-                    hiddenCtx.drawImage(video, 0, 0, videoWidth, videoHeight);
-
-                    // Detect on the hidden canvas with slightly lower confidence
-                    const detection = await faceapi.detectSingleFace(hiddenCanvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.35 }))
-                        .withFaceLandmarks();
-                    
-                    if (!detection) {
-                        setIsFaceDetected(false);
-                        // Security: If person leaves frame after verification, reset liveness check
-                        if (livenessState === 'VERIFIED') {
-                            setLivenessState('INITIAL');
-                            setLiveDetectionStatus('POSITION FACE IN FRAME');
-                        } else if (livenessState !== 'VERIFIED') {
-                            setLiveDetectionStatus('POSITION FACE IN FRAME');
-                        }
-                        const ctx = canvasRef.current.getContext('2d');
-                        ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-                    } else {
-                        setIsFaceDetected(true);
-                        
-                        // Drawing corner brackets
-                        const canvas = canvasRef.current;
-                        const ctx = canvas.getContext('2d');
-                        ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        
-                        const box = detection.detection.box;
-                        const { x, y, width, height } = box;
-                        
-                        // Security: Ensure full face is in frame (not cut off at edges)
-                        const edgeMargin = 20;
-                        const isCutOff = x < edgeMargin || y < edgeMargin || 
-                                         (x + width) > (videoWidth - edgeMargin) || 
-                                         (y + height) > (videoHeight - edgeMargin);
-                                         
-                        if (isCutOff) {
-                            setLiveDetectionStatus('CENTER YOUR FACE');
-                            setIsFaceDetected(false);
-                            // If they move to the edge after verification, reset it
-                            if (livenessState === 'VERIFIED') {
-                                setLivenessState('INITIAL');
-                            }
-                            return;
-                        }
-                        ctx.strokeStyle = '#3b82f6';
-                        ctx.lineWidth = 4;
-                        const length = 25;
-                        ctx.beginPath();
-                        ctx.moveTo(x, y + length); ctx.lineTo(x, y); ctx.lineTo(x + length, y);
-                        ctx.moveTo(x + width - length, y); ctx.lineTo(x + width, y); ctx.lineTo(x + width, y + length);
-                        ctx.moveTo(x, y + height - length); ctx.lineTo(x, y + height); ctx.lineTo(x + length, y + height);
-                        ctx.moveTo(x + width - length, y + height); ctx.lineTo(x + width, y + height); ctx.lineTo(x + width, y + height - length);
-                        ctx.stroke();
-
-                        // --- Liveness Detection Sequence ---
-                        const landmarks = detection.landmarks;
-                        const leftEye = landmarks.getLeftEye();
-                        const rightEye = landmarks.getRightEye();
-                        const avgEAR = (calculateEAR(leftEye) + calculateEAR(rightEye)) / 2;
-                        const yawRatio = getYawRatio(landmarks);
-                        
-                        setDebugInfo(`Yaw: ${yawRatio.toFixed(1)}`);
-
-                        if (livenessState === 'INITIAL') {
-                            setLivenessState('TURN_LEFT');
-                            setLiveDetectionStatus('TURN HEAD LEFT');
-                        } else if (livenessState === 'TURN_LEFT') {
-                            setLiveDetectionStatus('TURN HEAD LEFT');
-                            if (yawRatio > 1.5) {
-                                setLivenessState('TURN_RIGHT');
-                                setLiveDetectionStatus('TURN HEAD RIGHT');
-                            }
-                        } else if (livenessState === 'TURN_RIGHT') {
-                            setLiveDetectionStatus('TURN HEAD RIGHT');
-                            if (yawRatio < 0.65) {
-                                setLivenessState('VERIFIED');
-                                setLiveDetectionStatus('LIVENESS VERIFIED');
-                            }
-                        }
-                        setLastEAR(avgEAR);
-                    }
-                } catch (err) { 
-                    console.error("Detection error:", err);
-                    setDebugInfo('Error: ' + err.message.substring(0, 20));
-                }
-            }, 200); // Optimized for head turns
-        }
-        return () => clearInterval(interval);
-    }, [modelsLoaded, detectedName, livenessState, lastEAR]);
 
     const handleSubmit = async () => {
-        if (livenessState !== 'VERIFIED') {
-            toast.error("Complete verification steps first");
-            return;
-        }
         setLoading(true);
-        setStatus('Verifying Identity...');
+        setStatus('Analyzing Face...');
 
         try {
             const imageSrc = webcamRef.current.getScreenshot();
@@ -424,7 +291,7 @@ const AttendanceCamera = () => {
                             />
                             <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 2, transform: 'scaleX(-1)' }} />
                             
-                            {/* Liveness Guidance Overlay */}
+                            {/* Simple Guidance Overlay */}
                             {!status && !loading && (
                                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                                     style={{ 
@@ -436,26 +303,19 @@ const AttendanceCamera = () => {
                                 >
                                     <div style={{ 
                                         width: '40px', height: '40px', borderRadius: '12px', 
-                                        background: livenessState === 'VERIFIED' ? '#10b981' : '#3b82f6',
+                                        background: '#3b82f6',
                                         display: 'flex', alignItems: 'center', justifyContent: 'center'
                                     }}>
-                                        {livenessState === 'INITIAL' && <UserCheck size={20} color="white" />}
-                                        {livenessState === 'TURN_LEFT' && <Activity size={20} color="white" />}
-                                        {livenessState === 'TURN_RIGHT' && <Activity size={20} color="white" />}
-                                        {livenessState === 'VERIFIED' && <ShieldCheck size={20} color="white" />}
+                                        <ScanFace size={20} color="white" />
                                     </div>
                                     <div style={{ flex: 1 }}>
                                         <p style={{ color: 'white', fontWeight: '800', fontSize: '0.9rem', margin: 0, textTransform: 'uppercase' }}>
-                                            {livenessState === 'INITIAL' && "Detecting..."}
-                                            {livenessState === 'TURN_LEFT' && "Turn head left"}
-                                            {livenessState === 'TURN_RIGHT' && "Turn head right"}
-                                            {livenessState === 'VERIFIED' && "Liveness Verified"}
+                                            Ready to Verify
                                         </p>
                                         <p style={{ color: 'rgba(255,255,255,0.5)', fontWeight: '600', fontSize: '0.7rem', margin: 0 }}>
-                                            {debugInfo || (livenessState === 'VERIFIED' ? "Verification complete" : "Security check active")}
+                                            Center your face and click the button below
                                         </p>
                                     </div>
-                                    {livenessState === 'VERIFIED' && <CheckCircle size={20} color="#10b981" />}
                                 </motion.div>
                             )}
                         </>
@@ -488,10 +348,10 @@ const AttendanceCamera = () => {
             <div style={{ position: 'relative', zIndex: 10, marginTop: '24px', paddingBottom: '32px' }}>
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
                     <motion.button
-                        whileHover={livenessState === 'VERIFIED' ? { scale: 1.02, translateY: -2 } : {}}
-                        whileTap={livenessState === 'VERIFIED' ? { scale: 0.98 } : {}}
+                        whileHover={{ scale: 1.02, translateY: -2 }}
+                        whileTap={{ scale: 0.98 }}
                         onClick={handleSubmit}
-                        disabled={loading || livenessState !== 'VERIFIED'}
+                        disabled={loading || !modelsLoaded}
                         style={{
                             width: '100%',
                             maxWidth: '360px',
@@ -506,26 +366,20 @@ const AttendanceCamera = () => {
                             transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
                             
                             // Liquid Glass Styling
-                            background: livenessState === 'VERIFIED' 
-                                ? 'rgba(255, 255, 255, 0.08)' 
-                                : 'rgba(255, 255, 255, 0.02)',
+                            background: 'rgba(255, 255, 255, 0.08)',
                             backdropFilter: 'blur(24px) saturate(180%)',
                             border: '1px solid rgba(255, 255, 255, 0.1)',
-                            borderTop: livenessState === 'VERIFIED'
-                                ? '1px solid rgba(255, 255, 255, 0.3)'
-                                : '1px solid rgba(255, 255, 255, 0.05)',
-                            color: livenessState === 'VERIFIED' ? 'white' : 'rgba(255,255,255,0.2)',
-                            boxShadow: livenessState === 'VERIFIED'
-                                ? '0 20px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.2)'
-                                : 'none',
-                            cursor: livenessState === 'VERIFIED' ? 'pointer' : 'not-allowed',
+                            borderTop: '1px solid rgba(255, 255, 255, 0.3)',
+                            color: 'white',
+                            boxShadow: '0 20px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.2)',
+                            cursor: 'pointer',
                             fontWeight: '900',
                             letterSpacing: '1px',
                             fontSize: '1.1rem'
                         }}
                     >
                         {/* Shimmer Effect */}
-                        {livenessState === 'VERIFIED' && !loading && (
+                        {!loading && (
                             <motion.div 
                                 animate={{ x: ['-100%', '200%'] }}
                                 transition={{ repeat: Infinity, duration: 2.5, ease: "linear" }}
@@ -537,25 +391,11 @@ const AttendanceCamera = () => {
                             />
                         )}
 
-                        {loading ? (
-                            <RefreshCw className="animate-spin" size={22} />
-                        ) : livenessState === 'VERIFIED' ? (
-                            <ShieldCheck size={22} />
-                        ) : (
-                            <Activity size={22} />
-                        )}
+                        {loading ? <RefreshCw className="animate-spin" size={22} /> : <ScanFace size={22} />}
                         
                         <span style={{ position: 'relative', zIndex: 2 }}>
-                            {loading ? 'VERIFYING' : livenessState === 'VERIFIED' ? 'AUTHENTICATE' : 'LIVENESS REQUIRED'}
+                            {loading ? 'VERIFYING...' : 'TAKE PHOTO & VERIFY'}
                         </span>
-
-                        {/* Side Accents */}
-                        {livenessState === 'VERIFIED' && (
-                            <>
-                                <div style={{ position: 'absolute', left: 0, top: '25%', height: '50%', width: '2px', background: '#3b82f6', borderRadius: '0 2px 2px 0', opacity: 0.8 }}></div>
-                                <div style={{ position: 'absolute', right: 0, top: '25%', height: '50%', width: '2px', background: '#3b82f6', borderRadius: '2px 0 0 2px', opacity: 0.8 }}></div>
-                            </>
-                        )}
                     </motion.button>
                 </div>
                 <p style={{ textAlign: 'center', fontSize: '0.75rem', color: 'rgba(255,255,255,0.2)', marginTop: '24px', fontWeight: '600', letterSpacing: '1px' }}>
