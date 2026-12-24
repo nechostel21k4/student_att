@@ -495,7 +495,7 @@ const LastRequest = () => {
                                     border: '4px solid #fff'
                                 }}>
                                     <QRCodeCanvas
-                                        value={`${window.location.origin}/verify-request/${lastRequest._id}`}
+                                        value={`${window.location.origin}/verify-request/${lastRequest._id || lastRequest.id}`}
                                         size={220}
                                         level="H"
                                         includeMargin={false}

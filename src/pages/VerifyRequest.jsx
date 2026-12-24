@@ -55,13 +55,17 @@ const VerifyRequest = () => {
     const isApproved = request.status === 'ACCEPTED';
     const isRejected = request.status === 'REJECTED';
     const isArrived = request.status === 'ARRIVED';
+    const isCancelled = request.status === 'CANCELLED01' || request.status === 'CANCELLED02';
+    const isPending = request.status === 'SUBMITTED';
     
     // Check if the current time is beyond the allowed time
     const now = new Date();
-    const toDate = new Date(request.toTime || request.toDate);
-    const isExpired = isApproved && now > toDate;
+    const rawFrom = request.fromTime || request.fromDate;
+    const rawTo = request.toTime || request.toDate;
+    const toDate = rawTo ? new Date(rawTo) : null;
+    const isExpired = isApproved && toDate && !Number.isNaN(toDate.getTime()) && now > toDate;
 
-    let statusTitle = request.status;
+    let statusTitle = isPending ? 'PENDING' : request.status;
     let statusColor = '#eab308'; // Default Pending
     let statusBg = 'rgba(234, 179, 8, 0.1)';
 
@@ -77,6 +81,10 @@ const VerifyRequest = () => {
         }
     } else if (isRejected) {
         statusTitle = 'REJECTED';
+        statusColor = '#ef4444'; // Red
+        statusBg = 'rgba(239, 68, 68, 0.1)';
+    } else if (isCancelled) {
+        statusTitle = 'CANCELLED';
         statusColor = '#ef4444'; // Red
         statusBg = 'rgba(239, 68, 68, 0.1)';
     } else if (isArrived) {
@@ -107,7 +115,7 @@ const VerifyRequest = () => {
                         }}>
                             {isApproved && !isExpired ? <CheckCircle size={50} color="white" /> : 
                              isExpired ? <Clock size={50} color="white" /> :
-                             isRejected ? <XCircle size={50} color="white" /> :
+                             (isRejected || isCancelled) ? <XCircle size={50} color="white" /> :
                              <ShieldCheck size={50} color="white" />}
                         </div>
                     </div>
@@ -158,11 +166,11 @@ const VerifyRequest = () => {
                         <p style={{ margin: '0 0 12px 0', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px' }}>Validity Period</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <div style={{ color: 'white', fontWeight: '800', fontSize: '1.3rem' }}>
-                                {new Date(request.fromTime || request.fromDate).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}
+                                {rawFrom ? new Date(rawFrom).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A'}
                             </div>
                             <div style={{ color: 'rgba(255,255,255,0.2)', fontWeight: '900', fontSize: '1rem' }}>▼</div>
                             <div style={{ color: isExpired ? '#ef4444' : 'white', fontWeight: '800', fontSize: '1.3rem' }}>
-                                {new Date(request.toTime || request.toDate).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}
+                                {rawTo ? new Date(rawTo).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A'}
                             </div>
                         </div>
                     </div>

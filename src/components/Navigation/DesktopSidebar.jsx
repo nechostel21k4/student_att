@@ -81,7 +81,10 @@ const DesktopSidebar = () => {
                 </div>
 
                 {/* Toggle Button */}
-                <div 
+                <button 
+                    type="button"
+                    aria-label={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                    aria-expanded={isExpanded}
                     onClick={() => setIsExpanded(!isExpanded)}
                     style={{
                         position: 'absolute',
@@ -101,7 +104,7 @@ const DesktopSidebar = () => {
                     }}
                 >
                     {isExpanded ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-                </div>
+                </button>
 
                 {/* Navigation Links */}
                 <div style={{
@@ -118,8 +121,11 @@ const DesktopSidebar = () => {
                         const Icon = item.icon;
                         
                         return (
-                            <div
+                            <button
                                 key={item.path}
+                                type="button"
+                                aria-label={item.label}
+                                aria-current={isActive ? 'page' : undefined}
                                 onClick={() => navigate(item.path)}
                                 style={{
                                     display: 'flex',
@@ -131,7 +137,10 @@ const DesktopSidebar = () => {
                                     position: 'relative',
                                     transition: 'all 0.3s ease',
                                     color: isActive ? '#fff' : '#94a3b8',
-                                    justifyContent: isExpanded ? 'flex-start' : 'center'
+                                    justifyContent: isExpanded ? 'flex-start' : 'center',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    width: '100%'
                                 }}
                                 onMouseEnter={(e) => {
                                     if (!isActive) e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)';
@@ -185,14 +194,16 @@ const DesktopSidebar = () => {
                                         </motion.span>
                                     )}
                                 </AnimatePresence>
-                            </div>
+                            </button>
                         );
                     })}
                 </div>
 
                 {/* Logout Button */}
                 <div style={{ padding: '16px 12px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                    <div
+                    <button
+                        type="button"
+                        aria-label="Sign Out"
                         onClick={() => setIsLogoutModalOpen(true)}
                         style={{
                             display: 'flex',
@@ -203,7 +214,10 @@ const DesktopSidebar = () => {
                             cursor: 'pointer',
                             transition: 'all 0.3s ease',
                             color: '#ef4444',
-                            justifyContent: isExpanded ? 'flex-start' : 'center'
+                            justifyContent: isExpanded ? 'flex-start' : 'center',
+                            background: 'transparent',
+                            border: 'none',
+                            width: '100%'
                         }}
                         onMouseEnter={(e) => {
                             e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
@@ -234,7 +248,7 @@ const DesktopSidebar = () => {
                                 </motion.span>
                             )}
                         </AnimatePresence>
-                    </div>
+                    </button>
                 </div>
             </motion.div>
 

@@ -19,6 +19,19 @@ export default defineConfig({
         'shortcuts/leave.webp',
         'shortcuts/complaint.webp',
       ],
+      workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/hostel-backend\.vercel\.app\/api\/.*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-cache',
+              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
+          }
+        ]
+      },
       manifest: {
         name: 'HostelX Student-NEC',
         short_name: 'HostelX Student-NEC',
@@ -79,18 +92,5 @@ export default defineConfig({
         }
       }
     }
-  },
-  workbox: {
-    runtimeCaching: [
-      {
-        urlPattern: /^https:\/\/hostel-backend\.vercel\.app\/api\/.*/i,
-        handler: 'NetworkFirst',
-        options: {
-          cacheName: 'api-cache',
-          expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 },
-          cacheableResponse: { statuses: [0, 200] }
-        }
-      }
-    ]
   }
 })

@@ -42,8 +42,11 @@ const MobileNav = () => {
                     const Icon = item.icon;
                     
                     return (
-                        <div 
+                        <button 
                             key={item.path}
+                            type="button"
+                            aria-label={item.label}
+                            aria-current={isActive ? 'page' : undefined}
                             onClick={() => navigate(item.path)}
                             style={{
                                 position: 'relative',
@@ -55,7 +58,9 @@ const MobileNav = () => {
                                 cursor: 'pointer',
                                 WebkitTapHighlightColor: 'transparent',
                                 zIndex: 1,
-                                flex: 1
+                                flex: 1,
+                                background: 'transparent',
+                                border: 'none'
                             }}
                         >
                             {isActive && (
@@ -114,7 +119,7 @@ const MobileNav = () => {
                             }}>
                                 {item.label}
                             </span>
-                        </div>
+                        </button>
                     );
                 })}
             </div>

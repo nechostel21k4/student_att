@@ -14,32 +14,30 @@
   --radius: 16px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  font-display: swap; /* Fix CLS for text */
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  /* Disable text selection */
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-
-  /* Hide scrollbar for Chrome, Safari and Opera */
-  &::-webkit-scrollbar {
-    display: none;
-  }
-  /* Hide scrollbar for IE, Edge and Firefox */
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-  -webkit-tap-highlight-color: transparent; /* Remove blue tap highlight on mobile */
+  -webkit-tap-highlight-color: transparent;
+  /* Remove blue tap highlight on mobile */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
 
-input, textarea {
-  user-select: text !important;
-  -webkit-user-select: text !important;
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
 }
 
 html {
@@ -47,8 +45,10 @@ html {
   background: #04070e;
 }
 
-html, body {
-  overscroll-behavior-y: none; /* Strictly disable native pull-to-refresh */
+html,
+body {
+  overscroll-behavior-y: none;
+  /* Strictly disable native pull-to-refresh */
 }
 
 body {
@@ -293,14 +293,16 @@ h3 {
     gap: 20px;
     align-items: stretch;
   }
-  .desktop-grid-2 > div {
+
+  .desktop-grid-2>div {
     margin-bottom: 0 !important;
     height: 100%;
   }
+
   .desktop-grid-2 .meal-hub-card,
   .desktop-grid-2 .checkin-card {
     height: 100% !important;
     min-height: 180px !important;
     aspect-ratio: auto !important;
   }
-}
+}

@@ -66,7 +66,9 @@ export const StudentProvider = ({ children }) => {
         const interceptor = axios.interceptors.response.use(
             (response) => response,
             (error) => {
-                if (error.response?.status === 401 || error.response?.status === 404) {
+                const url = error.config?.url || '';
+                const isVerifyEndpoint = url.includes('/requests/verify/');
+                if (!isVerifyEndpoint && (error.response?.status === 401 || error.response?.status === 404)) {
                     clearSession();
                 }
                 return Promise.reject(error);

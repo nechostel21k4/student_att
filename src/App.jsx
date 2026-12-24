@@ -6,6 +6,7 @@ import { Wifi, WifiOff } from 'lucide-react';
 import { motion } from 'framer-motion';
 import PullToRefresh from './components/Shared/PullToRefresh';
 import PageLoader from './components/Shared/PageLoader';
+import ErrorBoundary from './components/Shared/ErrorBoundary';
 
 // Lazy Load Pages to reduce initial bundle size
 const Login = lazy(() => import('./pages/Login'));
@@ -101,7 +102,8 @@ function App() {
           }}
         />
         <PullToRefresh>
-          <Suspense fallback={<PageLoader />}>
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -133,7 +135,8 @@ function App() {
 
               </Route>
             </Routes>
-          </Suspense>
+            </Suspense>
+          </ErrorBoundary>
         </PullToRefresh>
       </StudentProvider>
     </BrowserRouter>
